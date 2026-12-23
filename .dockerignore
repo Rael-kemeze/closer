@@ -1,0 +1,17 @@
+.env
+.git
+venv
+__pycache__
+*.pyc
+node_modules
+whatsapp-bridge/node_modules
+whatsapp-bridge/auth_info
+whatsapp-bridge/.env
+uploads
+static/uploads/products/*
+signup_state.json
+*.tar.gz
+closer-ai-sauvegarde-*
+mise_a_jour_*.sh
+correction_*.sh
+publier_github.sh

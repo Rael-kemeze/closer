@@ -78,3 +78,13 @@ Le webhook `/webhook/whatsapp` utilise le même moteur que le simulateur.
 ## v5 : inscriptions contrôlées et langue de l'agent
 - Les inscriptions sont fermées par défaut (`ALLOW_SIGNUP=0`). Le propriétaire (`OWNER_EMAIL`) voit une page **Inscriptions** dans le menu : "Autoriser 1 nouvelle personne" ouvre une place ; après l'inscription la porte se referme seule. `ALLOW_SIGNUP=1` = toujours ouvertes. Les places sont gardées dans `signup_state.json`.
 - Page **Mon agent** : langue Français, English ou Automatique (suit la langue du client). Aucune migration SQL nécessaire.
+
+## Mise en ligne sur Render
+Un seul service Docker (Flask + pont WhatsApp) avec un disque persistant : voir `render.yaml`, `Dockerfile`, `start.sh`.
+Plan gratuit non adapté (le service s'endort après 15 min et perd ses fichiers) : prendre une instance payante avec disque.
+
+## v6 : Render gratuit sans perdre WhatsApp ni les photos
+- `migration_v6.sql` (à exécuter une fois dans Supabase) crée `wa_auth` (session WhatsApp de chaque compte), `app_settings` (places d'inscription) et les dossiers de photos `product-images` (public) et `chat-images` (privé).
+- `STORAGE_BACKEND=supabase` : photos produits, photos des prospects et places d'inscription dans Supabase. `AUTH_STORE=supabase` : le pont WhatsApp relit sa session dans Supabase au démarrage, sans nouveau QR Code.
+- `python outils/migrer_photos.py` envoie dans Supabase les photos de produits déjà enregistrées sur ton ordinateur.
+- Pour que Render gratuit ne s'endorme pas : un moniteur externe (UptimeRobot) ouvre `https://TON-SITE.onrender.com/health` toutes les 5 minutes.

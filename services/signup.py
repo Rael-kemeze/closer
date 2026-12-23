@@ -6,7 +6,8 @@ Par défaut les inscriptions sont FERMÉES. Le propriétaire (OWNER_EMAIL) peut,
 place : quand il n'y en a plus, la porte se referme toute seule.
 
 ALLOW_SIGNUP=1 dans .env = inscriptions toujours ouvertes (mode commercial, plus tard).
-Le nombre de places est gardé dans le fichier signup_state.json (à côté de app.py).
+Le nombre de places est gardé dans la table app_settings de Supabase (si STORAGE_BACKEND=supabase,
+pour survivre aux redémarrages de l'hébergeur), sinon dans le fichier signup_state.json.
 """
 import json
 import os
@@ -20,16 +21,45 @@ STATE_PATH = Path(os.getenv("SIGNUP_STATE_FILE") or Path(__file__).resolve().par
 _lock = threading.Lock()
 
 
+def _clamp(n):
+    return max(0, min(int(n), 50))
+
+
+def _use_db():
+    return os.getenv("STORAGE_BACKEND", "local").strip().lower() == "supabase"
+
+
+def _table():
+    from config import get_supabase
+    return get_supabase().table("app_settings")
+
+
 def _read():
+    if _use_db():
+        try:
+            rows = _table().select("value").eq("key", "signup_slots").execute().data
+            return _clamp(rows[0]["value"]) if rows else 0
+        except Exception:
+            pass  # table absente ou base injoignable : on lit le fichier (par défaut 0 = fermé)
     try:
         data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-        return max(0, min(int(data.get("slots", 0)), 50))
+        return _clamp(data.get("slots", 0))
     except (OSError, ValueError, TypeError, AttributeError):
         return 0
 
 
 def _write(n):
-    n = max(0, min(int(n), 50))
+    n = _clamp(n)
+    if _use_db():
+        try:
+            t = _table()
+            if t.select("key").eq("key", "signup_slots").execute().data:
+                t.update({"value": str(n)}).eq("key", "signup_slots").execute()
+            else:
+                t.insert({"key": "signup_slots", "value": str(n)}).execute()
+            return n
+        except Exception:
+            pass
     fd, tmp = tempfile.mkstemp(dir=str(STATE_PATH.parent), prefix=".signup_")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"slots": n}, f)

@@ -1,0 +1,41 @@
+# Plan Render "Blueprint" : un seul service, plan GRATUIT.
+# Les données importantes (session WhatsApp, photos, inscriptions) sont dans Supabase : exécuter migration_v6.sql.
+# Pour que le service ne s'endorme pas, un moniteur externe (UptimeRobot) ouvre /health toutes les 5 minutes.
+services:
+  - type: web
+    name: closer-ai
+    runtime: docker
+    plan: free
+    region: frankfurt        # le plus proche du Cameroun
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: BRIDGE_TOKEN
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: ALLOW_SIGNUP
+        value: "0"
+      - key: WHATSAPP_PROVIDER
+        value: bridge
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: AUTH_STORE
+        value: supabase
+      - key: TIMEZONE
+        value: Africa/Douala
+      - key: LLM_API_URL
+        value: https://api.groq.com/openai/v1/chat/completions
+      - key: LLM_MODEL
+        value: openai/gpt-oss-120b
+      - key: SUPABASE_URL
+        sync: false          # tu le saisis dans Render
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false

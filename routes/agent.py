@@ -2,6 +2,7 @@
 routes/agent.py - Configuration de l'agent, simulateur de test,
 connexion WhatsApp et webhook (phase 2).
 """
+import io
 import hmac
 import os
 import re
@@ -84,10 +85,11 @@ def chat():
 @login_required
 def chat_media(name):
     """Photos envoyées par les prospects : visibles seulement par les personnes connectées."""
-    path = storage.chat_image_path(name)
-    if not path:
+    found = storage.load_chat_image(name)
+    if not found:
         abort(404)
-    return send_file(path)
+    data, mime = found
+    return send_file(io.BytesIO(data), mimetype=mime)
 
 
 @agent_bp.route("/agent/reset", methods=["POST"])

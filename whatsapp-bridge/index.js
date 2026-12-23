@@ -16,6 +16,7 @@ import express from "express";
 import pino from "pino";
 import QRCode from "qrcode";
 import * as baileys from "@whiskeysockets/baileys";
+import { deleteSession, listSessions, supabaseConfig, useSupabaseAuthState } from "./supabase-auth.js";
 
 // ---- lecteur de .env : celui du pont, puis celui du projet (là où Flask garde BRIDGE_TOKEN)
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +45,13 @@ const HOST = process.env.HOST || (process.env.RENDER ? "0.0.0.0" : "127.0.0.1");
 const FLASK_WEBHOOK = process.env.FLASK_WEBHOOK_URL || process.env.FLASK_WEBHOOK || "http://127.0.0.1:5000/webhook/whatsapp";
 const AUTH_ROOT = path.resolve(here, process.env.AUTH_DIR || "./auth_info");
 const TOKEN = process.env.BRIDGE_TOKEN || "";
+// AUTH_STORE=supabase : la session WhatsApp est gardée dans Supabase (table wa_auth) et survit aux redémarrages de l'hébergeur.
+const SB = (process.env.AUTH_STORE || "file").toLowerCase() === "supabase" ? supabaseConfig() : null;
+if ((process.env.AUTH_STORE || "").toLowerCase() === "supabase" && !SB) {
+  console.error("AUTH_STORE=supabase mais SUPABASE_URL / SUPABASE_SERVICE_KEY manquent."); process.exit(1);
+}
+process.on("unhandledRejection", (e) => console.error("Erreur non gérée :", e?.message || e));
+process.on("uncaughtException", (e) => console.error("Exception :", e?.message || e));
 const MAX_SESSIONS = Number(process.env.MAX_SESSIONS || 10);
 const ONLY = (process.env.ONLY_NUMBERS || "").split(",").map((s) => s.replace(/\D/g, "")).filter(Boolean);
 const STARTED = Math.floor(Date.now() / 1000);
@@ -63,6 +71,10 @@ class Session {
     this.status = "disconnected"; this.qr = null; this.sock = null;
     this.gen = 0; this.retries = 0; this.timer = null; this.jids = {}; this.disposed = false;
   }
+  async wipe() {  // efface la session de ce compte (disque ou Supabase)
+    fs.rmSync(this.dir, { recursive: true, force: true });
+    if (SB) { try { await deleteSession(SB, this.id); } catch (e) { this.log("Effacement Supabase échoué :", e.message); } }
+  }
   log(...a) { console.log(`[${this.id.slice(0, 8)}]`, ...a); }
 
   scheduleReconnect(reason) {
@@ -78,7 +90,9 @@ class Session {
     if (this.disposed) return;
     const gen = ++this.gen;
     if (this.sock) { try { this.sock.end(undefined); } catch { /* déjà fermé */ } }
-    const { state, saveCreds } = await useMultiFileAuthState(this.dir);
+    const { state, saveCreds } = SB
+      ? await useSupabaseAuthState(SB, this.id, { initAuthCreds: pick("initAuthCreds"), BufferJSON: pick("BufferJSON"), proto: pick("proto") })
+      : await useMultiFileAuthState(this.dir);
     let version;
     try {
       if (fetchLatestBaileysVersion) version = (await Promise.race([fetchLatestBaileysVersion(), sleep(3000).then(() => null)]))?.version;
@@ -102,12 +116,17 @@ class Session {
         const code = lastDisconnect?.error?.output?.statusCode;
         if (code === DisconnectReason.loggedOut) {
           this.log("Session fermée depuis le téléphone : nouveau QR Code");
-          fs.rmSync(this.dir, { recursive: true, force: true });
+          await this.wipe();
           this.retries = 0;
           this.scheduleReconnect("déconnecté");
+        } else if (code === (DisconnectReason.connectionReplaced ?? 440)) {
+          // Une autre instance a repris cette session (ex : redéploiement) : on la laisse faire, sans se battre pour elle
+          this.log("Session reprise par une autre instance : arrêt de celle-ci");
+          this.disposed = true; sessions.delete(this.id);
         } else if (!state.creds?.registered && this.retries >= 4) {
           // QR jamais scanné : on arrête (la session redémarre quand le client rouvre la page Connecter WhatsApp)
           this.log("QR non scanné : session mise en pause");
+          if (SB) await this.wipe();
           this.dispose();
         } else {
           this.scheduleReconnect(`code ${code ?? "inconnu"}`);
@@ -186,7 +205,7 @@ class Session {
 
   async logout() {
     try { await this.sock?.logout(); } catch { /* déjà déconnecté */ }
-    fs.rmSync(this.dir, { recursive: true, force: true });
+    await this.wipe();
     this.status = "disconnected"; this.qr = null; this.retries = 0;
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
     setTimeout(() => this.connect().catch((e) => this.fail(e)), 1000);
@@ -254,10 +273,26 @@ const disconnect = wrap(async (req, res) => {
 app.post("/disconnect", disconnect);
 app.post("/logout", disconnect);
 
-app.listen(PORT, HOST, () => {
-  console.log(`Bridge Baileys en écoute sur http://localhost:${PORT}`);
-  // Au démarrage : on rebranche tous les comptes déjà connectés (dossiers de session existants)
+app.listen(PORT, HOST, async () => {
+  console.log(`Bridge Baileys en écoute sur http://localhost:${PORT}` + (SB ? " (sessions dans Supabase)" : ""));
+  // Au démarrage : on rebranche tous les comptes déjà connectés
   try {
+    if (SB) {
+      // Supabase peut mettre quelques secondes à répondre au démarrage : on réessaie avant d'abandonner
+      for (let essai = 1; essai <= 6; essai++) {
+        try {
+          for (const id of await listSessions(SB)) {
+            if (!ID_RE.test(id)) continue;
+            try { getSession(id); console.log(`[${id.slice(0, 8)}] session restaurée depuis Supabase`); } catch (e) { console.error(e.message); }
+          }
+          return;
+        } catch (e) {
+          console.error(`Restauration des sessions (essai ${essai}/6) :`, e.message);
+          await sleep(10000);
+        }
+      }
+      return;
+    }
     fs.mkdirSync(AUTH_ROOT, { recursive: true });
     for (const d of fs.readdirSync(AUTH_ROOT, { withFileTypes: true })) {
       if (d.isDirectory() && ID_RE.test(d.name) && fs.existsSync(path.join(AUTH_ROOT, d.name, "creds.json"))) {
