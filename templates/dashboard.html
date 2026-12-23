@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Tableau de bord</h1><p>Vue d'ensemble de tes ventes sur WhatsApp.</p></div>
+  <a class="btn btn-cta" href="{{ url_for('agent.test') }}">{{ icon('flask-conical', 18) }} Tester l'agent</a>
+</div>
+
+{% if n_products == 0 or stats.total == 0 %}
+<div class="card">
+  <div class="card-title">{{ icon('rocket') }}<h2>Pour démarrer</h2></div>
+  <ol class="steps">
+    <li><a href="{{ url_for('products.new') }}"><strong>Ajoute ton premier produit</strong></a> : photo, prix fixe, bonus, avantages.{% if n_products %} <span class="badge">Fait</span>{% endif %}</li>
+    <li><a href="{{ url_for('agent.config') }}"><strong>Configure ton agent</strong></a> : nom, ton, description de ton business.</li>
+    <li><a href="{{ url_for('agent.test') }}"><strong>Teste-le</strong></a> comme si tu étais un client.</li>
+    <li><a href="{{ url_for('agent.connect') }}"><strong>Connecte ton WhatsApp</strong></a> : scanne le QR Code avec ton téléphone.</li>
+  </ol>
+</div>
+{% endif %}
+<div class="grid stats">
+  <div class="card stat"><div class="stat-icon dark">{{ icon('users', 22) }}</div><div><div class="stat-label">Total conversations</div><div class="stat-value">{{ stats.total }}</div></div></div>
+  <div class="card stat"><div class="stat-icon">{{ icon('trophy', 22) }}</div><div><div class="stat-label">Ventes gagnées</div><div class="stat-value">{{ stats.won }}</div></div></div>
+  <div class="card stat"><div class="stat-icon red">{{ icon('circle-x', 22) }}</div><div><div class="stat-label">Ventes perdues</div><div class="stat-value">{{ stats.lost }}</div></div></div>
+  <div class="card stat"><div class="stat-icon orange">{{ icon('message-circle', 22) }}</div><div><div class="stat-label">En négociation</div><div class="stat-value">{{ stats.negotiating }}</div></div></div>
+  <div class="card stat"><div class="stat-icon orange">{{ icon('megaphone', 22) }}</div><div><div class="stat-label">Clients venus des pubs</div><div class="stat-value">{{ stats.ads }}</div></div></div>
+  <div class="card stat"><div class="stat-icon">{{ icon('banknote', 22) }}</div><div><div class="stat-label">Argent généré</div><div class="stat-value">{{ stats.revenue|fcfa }}</div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-title">{{ icon('layout-dashboard') }}<h2>Ventes par jour (14 derniers jours)</h2></div>
+  <div id="sales-chart" class="chart"></div>
+  <script id="chart-data" type="application/json">{{ chart|tojson }}</script>
+</div>
+
+<div class="card">
+  <div class="card-title">{{ icon('messages-square') }}<h2>Dernières conversations</h2></div>
+  {% if recent %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Prospect</th><th>Produit</th><th>Total</th><th>Statut</th></tr></thead>
+    <tbody>
+    {% for c in recent %}
+      <tr class="link" onclick="location.href='{{ url_for('conversations.detail', conv_id=c.id) }}'">
+        <td>{{ c.prospect_name }}</td><td>{{ c.product_name }}</td><td>{{ c.total_amount|fcfa }}</td>
+        <td>{% include "_status_badge.html" %}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+  <div class="empty">{{ icon('messages-square', 36) }}<div>Aucune conversation pour le moment. Teste ton agent dans le simulateur.</div></div>
+  {% endif %}
+</div>
+{% endblock %}

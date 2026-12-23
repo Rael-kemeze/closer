@@ -1,0 +1,1 @@
+{% set s = c.status %}<span class="badge {{ 'won' if s == 'Gagné' else 'lost' if s == 'Perdu' else 'nego' if s == 'En négociation' else 'follow' if s == 'À relancer' else 'new' }}">{{ s }}</span>

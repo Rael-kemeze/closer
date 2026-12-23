@@ -1,0 +1,19 @@
+{
+  "name": "closer-ai-whatsapp-bridge",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Pont WhatsApp (Baileys) pour CLOSER AI : 1 numéro, 1 QR Code, sans Chrome",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.3.0",
+    "express": "^4.21.2",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

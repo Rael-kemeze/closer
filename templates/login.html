@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ 'Créer un compte' if mode == 'register' else 'Connexion' }} - CLOSER AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+</head>
+<body>
+<div class="auth-split">
+  <aside class="auth-aside">
+    <a class="brand" href="{{ url_for('auth.home') }}"><span class="brand-logo">{{ logo(36) }}</span><span class="brand-text">CLOSER <em>AI</em></span></a>
+    <div>
+      <h2>Ton agent de vente, protégé par ton compte.</h2>
+      <ul>
+        <li>{{ icon('check', 18) }} Tes produits et tes clients restent privés</li>
+        <li>{{ icon('check', 18) }} Connexion sécurisée par Supabase Auth</li>
+        <li>{{ icon('check', 18) }} Ton prix fixe ne baisse jamais</li>
+      </ul>
+    </div>
+    <span class="muted" style="color:#94A3B8">Plateforme de closing automatique sur WhatsApp</span>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-box">
+      <a class="brand auth-brand-mobile" href="{{ url_for('auth.home') }}"><span class="brand-logo">{{ logo(34) }}</span><span class="brand-text">CLOSER <em>AI</em></span></a>
+      <a class="muted back" href="{{ url_for('auth.home') }}">{{ icon('arrow-left', 14) }} Retour à l'accueil</a>
+
+      {% if mode == 'error' %}
+        <h1>Configuration manquante</h1>
+        <p class="muted">{{ error }}</p>
+        <p class="muted">Ouvre le fichier <code>.env</code>, remplis les clés, puis relance l'application.</p>
+
+      {% elif mode == 'closed' %}
+        <h1>Inscriptions fermées</h1>
+        <p class="muted">Les nouveaux comptes ne sont pas ouverts pour le moment.</p>
+        <a class="btn btn-cta" href="{{ url_for('auth.login') }}">Se connecter</a>
+
+      {% else %}
+        <h1>{{ 'Créer un compte' if mode == 'register' else 'Content de te revoir' }}</h1>
+        <p class="muted">{{ 'Quelques secondes pour commencer.' if mode == 'register' else 'Connecte-toi pour gérer ton agent.' }}</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ icon('check' if category == 'success' else 'alert-triangle', 18) }} {{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        <form method="post" autocomplete="on" novalidate>
+          {% if mode == 'login' %}<input type="hidden" name="next" value="{{ next or '' }}">{% endif %}
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="{{ email or '' }}" autocomplete="email" required autofocus>
+          </div>
+          <div class="field">
+            <label for="password">Mot de passe</label>
+            <div class="pw">
+              <input type="password" id="password" name="password" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required {{ 'minlength=8' if mode == 'register' }}>
+              <button type="button" class="pw-toggle" data-toggle="password" aria-label="Afficher ou cacher le mot de passe">
+                <span class="eye-on">{{ icon('eye', 18) }}</span><span class="eye-off" hidden>{{ icon('eye-off', 18) }}</span>
+              </button>
+            </div>
+            {% if mode == 'register' %}<div class="hint">8 caractères minimum, avec une lettre et un chiffre.</div>{% endif %}
+          </div>
+          {% if mode == 'register' %}
+          <div class="field">
+            <label for="confirm">Confirme le mot de passe</label>
+            <div class="pw">
+              <input type="password" id="confirm" name="confirm" autocomplete="new-password" required>
+              <button type="button" class="pw-toggle" data-toggle="confirm" aria-label="Afficher ou cacher le mot de passe">
+                <span class="eye-on">{{ icon('eye', 18) }}</span><span class="eye-off" hidden>{{ icon('eye-off', 18) }}</span>
+              </button>
+            </div>
+          </div>
+          {% endif %}
+          <button class="btn btn-cta btn-lg" style="width:100%" type="submit">{{ 'Créer mon compte' if mode == 'register' else 'Se connecter' }}</button>
+        </form>
+
+        <p class="muted" style="text-align:center;margin-top:18px">
+          {% if mode == 'register' %}Tu as déjà un compte ? <a href="{{ url_for('auth.login') }}"><strong>Se connecter</strong></a>
+          {% elif allow_signup %}Pas encore de compte ? <a href="{{ url_for('auth.register') }}"><strong>Créer un compte</strong></a>{% endif %}
+        </p>
+      {% endif %}
+    </div>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

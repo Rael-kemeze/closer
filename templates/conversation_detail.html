@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Conversation{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="muted" href="{{ url_for('conversations.index') }}">{{ icon('arrow-left', 14) }} Retour aux conversations</a>
+    <h1>{{ conv.prospect_name }}</h1>
+    <p>{{ conv.prospect_phone }}{% if product %} - {{ product.name }}{% endif %}</p>
+  </div>
+  <div>
+    {% if conv.manual %}
+    <form class="inline-form" method="post" action="{{ url_for('conversations.give_back', conv_id=conv.id) }}"><button class="btn" type="submit">{{ icon('bot', 18) }} Redonner à l'agent</button></form>
+    {% else %}
+    <form class="inline-form" method="post" action="{{ url_for('conversations.take_manual', conv_id=conv.id) }}"><button class="btn btn-cta" type="submit">{{ icon('hand', 18) }} Reprendre en manuel</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sim" style="grid-template-columns: minmax(0,1fr) 300px;">
+  <div class="phone">
+    <div class="chat-head">
+      <div class="avatar">{{ icon('user', 20) }}</div>
+      <div><strong>{{ conv.prospect_name }}</strong><div class="sub">{{ 'Mode manuel : l\'agent est en pause' if conv.manual else 'L\'agent répond automatiquement' }}</div></div>
+    </div>
+    <div class="chat-body">
+      {% for m in messages %}
+        <div class="bubble {{ 'me' if m.sender == 'prospect' else 'seller' if m.sender == 'vendeur' else 'them' }}">
+          <span class="who">{{ 'Prospect' if m.sender == 'prospect' else 'Vendeur' if m.sender == 'vendeur' else 'Agent' }}</span>{% if m.image_url %}<img class="bubble-img" src="{{ m.image_url }}" alt="Image envoyée">{% endif %}{% if not (m.image_url and m.content == '[Image]') %}{{ m.content }}{% endif %}
+        </div>
+      {% else %}<div class="chat-empty">Aucun message.</div>{% endfor %}
+    </div>
+    <form class="chat-input" method="post" action="{{ url_for('conversations.send_manual', conv_id=conv.id) }}">
+      <input type="text" name="message" placeholder="Écrire un message en tant que vendeur..." autocomplete="off">
+      <button class="send-btn" type="submit" aria-label="Envoyer">{{ icon('send', 18) }}</button>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-title">{{ icon('banknote') }}<h2>Commande</h2></div>
+      {% if deal and deal.quantity %}
+        <div class="order-line"><span>{{ deal.quantity }} x {{ deal.unit_price|fcfa }}</span><span>{{ deal.subtotal|fcfa }}</span></div>
+        {% for b in deal.bonuses %}<div class="order-line"><span>{{ b.name }}</span><span>{{ b.price|fcfa }}</span></div>{% endfor %}
+      {% else %}<p class="muted">Pas encore d'offre.</p>{% endif %}
+      <div class="order-total"><span>Total</span><span>{{ conv.total_amount|fcfa }}</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">{{ icon('megaphone') }}<h2>Origine</h2></div>
+      <p style="margin:0">{% if conv.source == 'facebook_ad' %}Client venu d'une <strong>pub Facebook</strong>{% elif conv.source == 'instagram_ad' %}Client venu d'une <strong>pub Instagram</strong>{% else %}Message direct{% endif %}.</p>
+      {% if conv.ad_info and (conv.ad_info.headline or conv.ad_info.body) %}<p class="muted" style="font-size:.85rem">{{ conv.ad_info.headline }} {{ conv.ad_info.body }}</p>{% endif %}
+      <form method="post" action="{{ url_for('conversations.set_category', conv_id=conv.id) }}" style="margin-top:10px">
+        {% if conv.category == 'personnel' %}
+          <input type="hidden" name="category" value="business">
+          <p class="muted" style="font-size:.85rem">L'IA a classé cette discussion comme personnelle : elle ne répond pas.</p>
+          <button class="btn" type="submit">Classer en business</button>
+        {% else %}
+          <input type="hidden" name="category" value="personnel">
+          <button class="btn" type="submit">Classer en personnel</button>
+        {% endif %}
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-title"><h2>Statut</h2></div>
+      <form method="post" action="{{ url_for('conversations.set_status', conv_id=conv.id) }}">
+        <div class="field"><select name="status">{% for s in statuses %}<option {{ 'selected' if s == conv.status }}>{{ s }}</option>{% endfor %}</select></div>
+        <button class="btn" type="submit">Changer le statut</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Produits{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Produits</h1><p>Chaque produit a un prix fixe, des bénéfices, des bonus et des paliers quantité.</p></div>
+  <a class="btn btn-cta" href="{{ url_for('products.new') }}">{{ icon('plus', 18) }} Nouveau produit</a>
+</div>
+{% if products %}
+<div class="grid products-grid">
+  {% for p in products %}
+  <a class="card product-card" href="{{ url_for('products.edit', product_id=p.id) }}">
+    <div class="product-img">{% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}">{% else %}{{ icon('image', 40) }}{% endif %}</div>
+    <div class="product-body">
+      <span class="muted" style="font-size:.8rem">{{ p.category or 'Sans catégorie' }}</span>
+      <h3>{{ p.name }}</h3>
+      <div class="price">{{ p.fixed_price|fcfa }}</div>
+      <div class="meta"><span>{{ icon('package', 14) }} Stock : {{ p.stock if p.stock is not none else '-' }}</span></div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty">{{ icon('package', 40) }}<div>Tu n'as pas encore de produit. Ajoute le premier pour pouvoir tester ton agent.</div></div>
+{% endif %}
+{% endblock %}

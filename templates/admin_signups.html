@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Inscriptions{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Inscriptions</h1><p>Décide qui peut créer un compte. Par défaut, personne.</p></div></div>
+<div class="card">
+  <div class="card-title">{{ icon('users') }}<h2>État actuel</h2></div>
+  {% if always_open %}
+    <p><strong>Toujours ouvertes</strong> (réglage <code>ALLOW_SIGNUP=1</code> dans le fichier .env). Mets <code>ALLOW_SIGNUP=0</code> puis relance l'application pour pouvoir les contrôler ici.</p>
+  {% elif slots > 0 %}
+    <p><strong>Ouvertes pour {{ slots }} personne{{ 's' if slots > 1 }}.</strong> Donne-lui le lien de création de compte : <code>{{ request.host_url }}register</code>. Après son inscription, la porte se referme toute seule.</p>
+  {% else %}
+    <p><strong>Fermées.</strong> Personne ne peut créer de compte.</p>
+  {% endif %}
+  {% if not always_open %}
+  <form method="post" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn btn-cta" name="action" value="add" type="submit">{{ icon('plus', 18) }} Autoriser 1 nouvelle personne</button>
+    {% if slots > 0 %}<button class="btn" name="action" value="close" type="submit">{{ icon('lock', 18) }} Fermer maintenant</button>{% endif %}
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

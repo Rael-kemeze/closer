@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name or 'Nouveau produit' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="muted" href="{{ url_for('products.index') }}">{{ icon('arrow-left', 14) }} Retour aux produits</a>
+    <h1>{{ product.name or 'Nouveau produit' }}</h1>
+  </div>
+  {% if product.id %}
+  <form class="inline-form" method="post" action="{{ url_for('products.delete', product_id=product.id) }}" onsubmit="return confirm('Supprimer ce produit et tous ses bonus ?')">
+    <button class="btn btn-danger" type="submit">{{ icon('trash-2', 16) }} Supprimer</button>
+  </form>
+  {% endif %}
+</div>
+
+<form method="post" class="card" enctype="multipart/form-data">
+  <div class="card-title">{{ icon('package') }}<h2>Informations du produit</h2></div>
+  <div class="lock-note">{{ icon('shield-check', 18) }}<span>Le prix fixe ne bouge jamais. L'agent ne le baissera pas, même si le client insiste.</span></div>
+  <div class="row">
+    <div class="field"><label for="name">Nom du produit</label><input type="text" id="name" name="name" value="{{ product.name or '' }}" required></div>
+    <div class="field"><label for="category">Catégorie</label><input type="text" id="category" name="category" value="{{ product.category or '' }}" placeholder="Ex : Informatique"></div>
+  </div>
+  <div class="row">
+    <div class="field"><label for="fixed_price">Prix fixe (FCFA)</label><input type="number" id="fixed_price" name="fixed_price" min="1" step="1" value="{{ product.fixed_price|int if product.fixed_price else '' }}" required></div>
+    <div class="field"><label for="stock">Stock</label><input type="number" id="stock" name="stock" min="0" value="{{ product.stock if product.stock is not none else '' }}"></div>
+  </div>
+  <div class="field">
+    <label for="image">Photo du produit</label>
+    <div class="img-upload" id="img-upload">
+      <div class="img-preview" id="img-preview">
+        {% if product.image_url %}<img src="{{ product.image_url }}" alt="Photo actuelle" id="img-current">{% else %}<span class="img-empty" id="img-empty">{{ icon('image', 36) }}<small>Aucune photo</small></span>{% endif %}
+      </div>
+      <div class="img-actions">
+        <label class="btn" for="image">{{ icon('upload', 16) }} <span id="img-btn-text">{{ 'Changer la photo' if product.image_url else 'Choisir une photo' }}</span></label>
+        <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+        {% if product.image_url %}
+        <label class="check-remove"><input type="checkbox" name="remove_image" value="1" id="remove-image"> Supprimer la photo</label>
+        {% endif %}
+        <div class="hint">JPG, PNG ou WEBP, 5 Mo maximum. La photo est enregistrée avec le produit. Tu peux la changer ou la supprimer quand tu veux.</div>
+        <details class="img-url"><summary>Ou coller un lien d'image</summary>
+          <input type="url" id="image_url" name="image_url" value="{{ product.image_url if product.image_url and product.image_url.startswith('http') else '' }}" placeholder="https://...">
+        </details>
+      </div>
+    </div>
+  </div>
+  <div class="field"><label for="description">Description</label><textarea id="description" name="description">{{ product.description or '' }}</textarea></div>
+  <div class="field">
+    <label for="benefits">Avantages : ce que le client gagne</label>
+    <textarea id="benefits" name="benefits" placeholder="Ex : Processeur rapide, ne chauffe pas, batterie 8h, écran grand, parfait pour les études et le travail, garantie 6 mois">{{ product.benefits or '' }}</textarea>
+    <div class="hint">Très important. C'est avec ça que l'agent justifie le prix quand le client dit que c'est cher.</div>
+  </div>
+  <div class="field">
+    <label for="comparison">Comparaison avec les autres produits</label>
+    <textarea id="comparison" name="comparison" placeholder="Ex : Les autres ordinateurs à 60000 FCFA tombent en panne après 3 mois, celui-ci dure 3 ans">{{ product.comparison or '' }}</textarea>
+  </div>
+  <div class="field">
+    <label for="proofs">Preuves (témoignages, photos, vidéos)</label>
+    <textarea id="proofs" name="proofs" placeholder="Ex : Jean à Douala l'utilise depuis 2 ans sans panne. Lien vidéo : ...">{{ product.proofs or '' }}</textarea>
+  </div>
+  <div class="field">
+    <label for="ad_keywords">Mots-clés de la publicité (facultatif)</label>
+    <input type="text" id="ad_keywords" name="ad_keywords" value="{{ product.ad_keywords or '' }}" placeholder="Ex : HP 15s, ordinateur HP, promo décembre">
+    <div class="hint">Quand un client arrive depuis une pub Facebook ou Instagram, l'agent reconnaît ce produit grâce à ces mots (sépare-les par des virgules).</div>
+  </div>
+  <button class="btn btn-cta" type="submit">{{ icon('save', 18) }} {{ 'Enregistrer' if product.id else 'Créer le produit' }}</button>
+</form>
+
+{% if product.id %}
+<div class="card">
+  <div class="card-title">{{ icon('gift') }}<h2>Bonus et accessoires (pour négocier)</h2></div>
+  <p class="muted" style="margin-top:0">Quand le client insiste sur le prix, l'agent propose un bonus. Il ne descend jamais sous le prix minimum.</p>
+  {% for b in bonuses %}
+  <div class="item-row">
+    <div>
+      <strong>{{ b.name }}</strong> <span class="badge">{{ b.type }}</span>
+      <div class="muted" style="font-size:.86rem">Normal : {{ b.normal_price|fcfa }} - Minimum : {{ b.min_price|fcfa }}{% if b.benefit %} - {{ b.benefit }}{% endif %}</div>
+    </div>
+    <form class="inline-form" method="post" action="{{ url_for('products.remove_bonus', product_id=product.id, bonus_id=b.id) }}">
+      <button class="btn btn-sm btn-danger btn-icon" aria-label="Supprimer le bonus">{{ icon('trash-2', 16) }}</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="muted" style="padding:8px 0">Aucun bonus pour l'instant.</div>
+  {% endfor %}
+  <form method="post" action="{{ url_for('products.add_bonus', product_id=product.id) }}" style="margin-top:16px">
+    <div class="row row-4">
+      <div class="field"><label>Nom</label><input type="text" name="name" placeholder="Souris" required></div>
+      <div class="field"><label>Prix normal</label><input type="number" name="normal_price" min="0" placeholder="3500" required></div>
+      <div class="field"><label>Prix minimum</label><input type="number" name="min_price" min="0" placeholder="2500" required></div>
+      <div class="field"><label>Type</label><select name="type">{% for t in bonus_types %}<option>{{ t }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="field"><label>Avantage du bonus</label><input type="text" name="benefit" placeholder="Souris originale, plus confortable"></div>
+    <button class="btn" type="submit">{{ icon('plus', 16) }} Ajouter le bonus</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">{{ icon('layers') }}<h2>Paliers quantité</h2></div>
+  <p class="muted" style="margin-top:0">Quantité 1 : prix fixe, sans réduction. Ajoute ici les offres pour 2, 3, 5 articles ou plus. Si l'offre offre un bonus, écris son nom exact.</p>
+  {% for t in tiers %}
+  <div class="item-row">
+    <div><strong>A partir de {{ t.min_quantity }}</strong> : {{ t.offer_description }}{% if t.discount_or_bonus %} <span class="muted">({{ t.discount_or_bonus }})</span>{% endif %}</div>
+    <form class="inline-form" method="post" action="{{ url_for('products.remove_tier', product_id=product.id, tier_id=t.id) }}">
+      <button class="btn btn-sm btn-danger btn-icon" aria-label="Supprimer le palier">{{ icon('trash-2', 16) }}</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="muted" style="padding:8px 0">Aucun palier pour l'instant.</div>
+  {% endfor %}
+  <form method="post" action="{{ url_for('products.add_tier', product_id=product.id) }}" style="margin-top:16px">
+    <div class="row row-3">
+      <div class="field"><label>Quantité minimum</label><input type="number" name="min_quantity" min="2" placeholder="3" required></div>
+      <div class="field"><label>Offre</label><input type="text" name="offer_description" placeholder="Souris offerte + livraison gratuite" required></div>
+      <div class="field"><label>Détail (bonus ou remise)</label><input type="text" name="discount_or_bonus" placeholder="Souris, Livraison"></div>
+    </div>
+    <button class="btn" type="submit">{{ icon('plus', 16) }} Ajouter le palier</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

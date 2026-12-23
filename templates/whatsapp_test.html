@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Tester l'agent{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Tester l'agent</h1><p>Parle comme un vrai prospect. Envoie du texte ou une photo de produit : l'agent répond comme sur WhatsApp.</p></div>
+  <button class="btn" id="sim-reset" type="button">{{ icon('rotate-ccw', 18) }} Réinitialiser</button>
+</div>
+
+{% if not products %}
+<div class="card empty">{{ icon('package', 40) }}<div>Ajoute d'abord un produit pour pouvoir le tester.</div>
+  <p><a class="btn btn-cta" href="{{ url_for('products.new') }}">{{ icon('plus', 18) }} Ajouter un produit</a></p></div>
+{% else %}
+<div class="sim" id="sim">
+  <div class="card">
+    <div class="card-title">{{ icon('package') }}<h2>Produit à tester</h2></div>
+    <div class="sim-list">
+      <button type="button" class="sim-product active" data-id="">
+        <strong>Laisser l'IA détecter</strong><small>Elle cherche dans le catalogue</small>
+      </button>
+      {% for p in products %}
+      <button type="button" class="sim-product" data-id="{{ p.id }}">
+        <strong>{{ p.name }}</strong><small>{{ p.fixed_price|fcfa }}{% if p.stock is not none %} - stock {{ p.stock }}{% endif %}</small>
+      </button>
+      {% endfor %}
+    </div>
+    <div class="sim-options">
+      <div class="field"><label for="sim-source">Origine du client</label>
+        <select id="sim-source"><option value="direct">Message direct</option><option value="facebook_ad">Pub Facebook</option><option value="instagram_ad">Pub Instagram</option></select></div>
+      <div class="field" id="sim-ad-field" hidden><label for="sim-ad-title">Titre de la pub (facultatif)</label><input type="text" id="sim-ad-title" placeholder="Ex : Ordinateur HP 15s promo"></div>
+      <label class="check-remove"><input type="checkbox" id="sim-newday"> Simuler un nouveau jour (test du bonjour)</label>
+      <div class="hint">Change l'origine ou le produit : la conversation repart de zéro.</div>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="chat-head">
+      <div class="avatar avatar-logo">{{ logo(40) }}</div>
+      <div><strong>{{ cfg.agent_name }}</strong><div class="sub" id="sim-sub">en ligne</div></div>
+    </div>
+    <div class="chat-body" id="chat-body">
+      <div class="chat-empty" id="chat-empty">{{ icon('message-circle', 36) }}<div>Écris le premier message du prospect pour commencer.</div></div>
+      <div class="typing" id="typing"><i></i><i></i><i></i></div>
+    </div>
+    <div class="chat-attach" id="chat-attach" hidden>
+      <img id="attach-preview" alt="Image à envoyer"><button type="button" id="attach-remove" aria-label="Retirer l'image">{{ icon('x', 14) }}</button>
+    </div>
+    <form class="chat-input" id="chat-form">
+      <button class="attach-btn" id="attach-btn" type="button" aria-label="Joindre une image">{{ icon('paperclip', 20) }}</button>
+      <input type="file" id="attach-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      <input type="text" id="chat-text" placeholder="Écris comme un prospect..." autocomplete="off">
+      <button class="send-btn" id="chat-send" type="submit" aria-label="Envoyer">{{ icon('send', 18) }}</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-title">{{ icon('banknote') }}<h2>Commande en direct</h2></div>
+    <div id="order-lines"><p class="muted">Pas encore d'offre.</p></div>
+    <div class="order-total"><span>Total</span><span id="order-total">0 FCFA</span></div>
+    <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
+    <div class="muted" style="font-size:.85rem">Statut : <span class="badge" id="sim-status">Nouveau</span></div>
+    <div class="muted" style="font-size:.85rem;margin-top:8px">Dernière action : <strong id="sim-action">-</strong></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

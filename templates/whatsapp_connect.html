@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Connecter WhatsApp{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Connecter WhatsApp</h1><p>Branche ton vrai numéro pour que l'agent réponde aux clients.</p></div></div>
+<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+  <div class="card" style="margin:0">
+    <div class="card-title">{{ icon('qr-code') }}<h2>Scanner le QR Code</h2></div>
+    <div class="qr-zone" id="qr-zone"><div>{{ icon('qr-code', 56) }}<div id="qr-msg">Recherche du QR Code...</div></div></div>
+    {% if provider == 'bridge' %}
+    <form method="post" action="{{ url_for('agent.disconnect_whatsapp') }}" style="text-align:center;margin-bottom:10px" onsubmit="return confirm('Débrancher ton numéro WhatsApp ? L\'agent ne répondra plus tant que tu ne rescannes pas le QR.')">
+      <button class="btn" type="submit">{{ icon('log-out', 16) }} Débrancher mon numéro</button>
+    </form>
+    {% endif %}
+    <span id="provider" hidden>{{ provider }}</span>
+  </div>
+  <div class="card" style="margin:0">
+    <div class="card-title">{{ icon('smartphone') }}<h2>Comment connecter ton WhatsApp</h2></div>
+    {% if provider == 'simulator' %}
+    <p>La connexion WhatsApp n'est pas encore activée sur cette installation. En attendant, tu peux essayer ton agent dans <a href="{{ url_for('agent.test') }}"><strong>Tester l'agent</strong></a>.</p>
+    {% else %}
+    <ol class="steps">
+      <li>Prends le téléphone qui a le numéro WhatsApp de ton business.</li>
+      <li>Ouvre WhatsApp, puis va dans <strong>Appareils connectés</strong> (Android : les 3 points en haut à droite ; iPhone : Réglages).</li>
+      <li>Appuie sur <strong>Connecter un appareil</strong>.</li>
+      <li>Scanne le QR Code qui est affiché sur cette page.</li>
+      <li>Attends quelques secondes : le message <strong>WhatsApp connecté</strong> apparaît. C'est fini.</li>
+    </ol>
+    <p><strong>Pour vérifier :</strong> demande à quelqu'un de t'écrire depuis un autre numéro. Ton agent répond à sa place.</p>
+    <p class="muted">Le QR Code change toutes les quelques secondes, c'est normal. Si tu veux changer de numéro, clique sur « Débrancher mon numéro », puis scanne le nouveau QR Code. Garde ton téléphone connecté à internet de temps en temps pour que la liaison reste active.</p>
+    {% endif %}
+    {% if is_owner %}
+    <details style="margin-top:14px">
+      <summary class="muted" style="cursor:pointer">Réglages techniques (propriétaire)</summary>
+      <p class="muted">Mode : <code>{{ provider }}</code>. Pour l'API officielle Meta : <code>WHATSAPP_PROVIDER=meta</code> dans <code>.env</code>, avec <code>META_WHATSAPP_TOKEN</code>, <code>META_PHONE_NUMBER_ID</code>, <code>META_VERIFY_TOKEN</code>, et cette adresse de webhook : <code>{{ webhook_url }}</code>. Pour le pont Baileys : <code>WHATSAPP_PROVIDER=bridge</code>, puis <code>cd whatsapp-bridge &amp;&amp; npm start</code>.</p>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

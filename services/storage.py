@@ -1,0 +1,125 @@
+"""
+services/storage.py - Enregistrement des photos (produits et messages des prospects).
+
+- Photos de produits : dossier static/uploads/products (affichées partout dans l'application).
+  En production sur un hébergeur qui efface les fichiers, mets STORAGE_BACKEND=supabase dans .env :
+  les photos iront dans Supabase Storage (bucket public "product-images", créé automatiquement).
+- Photos des prospects : dossier privé uploads/chat, servi uniquement aux personnes connectées.
+Seules les vraies images (JPG, PNG, WEBP, GIF) sont acceptées : on vérifie le contenu, pas le nom.
+"""
+import base64
+import os
+import re
+import uuid
+
+from config import CHAT_UPLOAD_DIR, MAX_IMAGE_MB, PRODUCT_UPLOAD_DIR
+
+BUCKET = "product-images"
+PRODUCT_URL_PREFIX = "/static/uploads/products/"
+CHAT_URL_PREFIX = "/media/chat/"
+
+
+class ImageError(Exception):
+    """Image refusée (message lisible par l'utilisateur)."""
+
+
+def sniff_type(data):
+    """Devine le vrai type de l'image avec ses premiers octets."""
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg", "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png", "image/png"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif", "image/gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp", "image/webp"
+    return None, None
+
+
+def read_upload(file_storage):
+    """Lit un fichier envoyé par un formulaire et vérifie que c'est une image acceptable."""
+    data = file_storage.read()
+    return check_image_bytes(data)
+
+
+def check_image_bytes(data):
+    if not data:
+        raise ImageError("Le fichier est vide.")
+    if len(data) > MAX_IMAGE_MB * 1024 * 1024:
+        raise ImageError(f"L'image est trop lourde (maximum {MAX_IMAGE_MB} Mo).")
+    ext, mime = sniff_type(data)
+    if not ext:
+        raise ImageError("Ce fichier n'est pas une image valide. Utilise une photo JPG, PNG ou WEBP.")
+    return data, ext, mime
+
+
+def _backend():
+    return os.getenv("STORAGE_BACKEND", "local").strip().lower()
+
+
+# ------------------------------------------------------------ Produits
+def save_product_image(file_storage):
+    """Enregistre la photo d'un produit et renvoie son adresse (URL)."""
+    data, ext, mime = read_upload(file_storage)
+    name = f"{uuid.uuid4().hex}.{ext}"
+    if _backend() == "supabase":
+        try:
+            from config import get_supabase
+            store = get_supabase().storage
+            try:
+                store.create_bucket(BUCKET, options={"public": True})
+            except Exception:
+                pass  # existe déjà
+            store.from_(BUCKET).upload(name, data, {"content-type": mime})
+            return store.from_(BUCKET).get_public_url(name).rstrip("?")
+        except Exception:
+            pass  # Supabase Storage indisponible : on garde la photo en local
+    PRODUCT_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    (PRODUCT_UPLOAD_DIR / name).write_bytes(data)
+    return PRODUCT_URL_PREFIX + name
+
+
+def delete_product_image(url):
+    """Supprime le fichier d'une photo produit (si elle a été envoyée depuis l'application)."""
+    if not url:
+        return
+    try:
+        if url.startswith(PRODUCT_URL_PREFIX):
+            name = os.path.basename(url)
+            if re.fullmatch(r"[0-9a-f]{32}\.(jpg|png|gif|webp)", name):
+                p = PRODUCT_UPLOAD_DIR / name
+                if p.exists():
+                    p.unlink()
+        elif f"/{BUCKET}/" in url:
+            from config import get_supabase
+            name = url.split(f"/{BUCKET}/", 1)[1].split("?")[0]
+            get_supabase().storage.from_(BUCKET).remove([name])
+    except Exception:
+        pass  # pas grave : au pire un fichier reste sur le disque
+
+
+# ------------------------------------------------------ Photos des prospects
+def save_chat_image(data, ext):
+    CHAT_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    name = f"{uuid.uuid4().hex}.{ext}"
+    (CHAT_UPLOAD_DIR / name).write_bytes(data)
+    return CHAT_URL_PREFIX + name
+
+
+def chat_image_path(name):
+    if not re.fullmatch(r"[0-9a-f]{32}\.(jpg|png|gif|webp)", name or ""):
+        return None
+    p = CHAT_UPLOAD_DIR / name
+    return p if p.exists() else None
+
+
+def data_url_to_bytes(data_url):
+    """'data:image/jpeg;base64,xxxx' -> octets (avec contrôle)."""
+    m = re.match(r"^data:image/[a-z+.-]+;base64,(.+)$", data_url or "", re.S)
+    if not m:
+        raise ImageError("Image illisible.")
+    try:
+        raw = base64.b64decode(m.group(1), validate=False)
+    except Exception:
+        raise ImageError("Image illisible.")
+    return check_image_bytes(raw)

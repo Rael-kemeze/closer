@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLOSER AI - Ton agent de vente sur WhatsApp</title>
+  <meta name="description" content="CLOSER AI répond à tes clients sur WhatsApp, défend ton prix avec les vrais avantages de ton produit et conclut la vente.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+</head>
+<body class="home">
+
+<section class="home-hero">
+  <div class="home-wrap">
+    <header class="home-nav">
+      <a class="brand" href="{{ url_for('auth.home') }}"><span class="brand-logo">{{ logo(36) }}</span><span class="brand-text">CLOSER <em>AI</em></span></a>
+      <nav class="home-links" aria-label="Navigation">
+        <a href="#fonctionnement">Comment ça marche</a>
+        <a href="#fonctionnalites">Fonctionnalités</a>
+        <a href="#securite">Sécurité</a>
+      </nav>
+      <div class="home-actions">
+        <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">Se connecter</a>
+        {% if allow_signup %}<a class="btn btn-cta" href="{{ url_for('auth.register') }}">Créer un compte</a>{% endif %}
+      </div>
+    </header>
+
+    <div class="hero-grid">
+      <div class="hero">
+        <h1>Ton agent de vente répond à tes clients sur WhatsApp et <span>conclut la vente</span>.</h1>
+        <p class="lead">CLOSER AI comprend chaque client, défend ton prix avec les vrais avantages de ton produit, propose un bonus au bon moment, et te laisse la main quand tu veux.</p>
+        <div class="hero-cta">
+          {% if allow_signup %}
+          <a class="btn btn-cta btn-lg" href="{{ url_for('auth.register') }}">Créer mon compte {{ icon('arrow-right', 18) }}</a>
+          <a class="btn btn-ghost btn-lg" href="{{ url_for('auth.login') }}">Se connecter</a>
+          {% else %}
+          <a class="btn btn-cta btn-lg" href="{{ url_for('auth.login') }}">Se connecter {{ icon('arrow-right', 18) }}</a>
+          {% endif %}
+        </div>
+        <ul class="hero-points">
+          <li>{{ icon('check', 18) }} Ton prix fixe ne baisse jamais</li>
+          <li>{{ icon('check', 18) }} Il négocie avec des bonus et des packs quantité</li>
+          <li>{{ icon('check', 18) }} Tu reprends la conversation en manuel quand tu veux</li>
+        </ul>
+      </div>
+
+      <div class="demo" aria-label="Exemple de conversation">
+        <div class="chat-head">
+          <div class="avatar avatar-logo">{{ logo(40) }}</div>
+          <div><strong>Closer</strong><div class="sub">agent de vente IA</div></div>
+        </div>
+        <div class="chat-body">
+          <div class="bubble me">L'ordinateur à 90.000, c'est cher.</div>
+          <div class="bubble them">Je comprends. Mais regarde ce que tu gagnes : batterie 8h, durée de 3 ans et 6 mois de garantie. Les PC à 60.000 lâchent après 3 mois.</div>
+          <div class="bubble me">Je n'ai pas tout cet argent.</div>
+          <div class="bubble them">Le prix de l'ordinateur ne bouge pas. Par contre, je te laisse la souris à 2.500 et je t'offre la livraison. Ça te va ?</div>
+        </div>
+        <div class="demo-total"><span>Total de la commande</span><strong>92 500 FCFA</strong></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="fonctionnement">
+  <div class="home-wrap">
+    <div class="section-head">
+      <h2>Prêt en trois étapes</h2>
+      <p>Tu n'as pas besoin de savoir programmer. Tu écris ce que tu vends, et l'agent s'occupe de parler.</p>
+    </div>
+    <div class="cards3">
+      <div class="card step"><span class="step-n">1</span><h3>Ajoute ton produit</h3><p class="muted">Prix fixe, stock, ce que le client gagne, comparaison avec les autres, preuves, bonus et offres par quantité.</p></div>
+      <div class="card step"><span class="step-n">2</span><h3>Règle ton agent</h3><p class="muted">Choisis son nom et son ton. Dis-lui ce qu'il doit faire et ce qu'il ne doit jamais faire.</p></div>
+      <div class="card step"><span class="step-n">3</span><h3>Teste, puis branche WhatsApp</h3><p class="muted">Parle à ton agent dans le simulateur. Quand tu es content, connecte ton vrai numéro.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="fonctionnalites">
+  <div class="home-wrap">
+    <div class="section-head">
+      <h2>Un vrai closer, pas un robot qui répète</h2>
+      <p>L'agent lit toute la conversation et s'adapte à chaque client.</p>
+    </div>
+    <div class="grid feat-grid">
+      <div class="card feat"><span class="stat-icon">{{ icon('shield-check', 22) }}</span><div><h3>Prix fixe protégé</h3><p class="muted">Le serveur vérifie chaque offre. L'agent ne peut pas baisser ton prix, ni descendre sous le minimum d'un bonus.</p></div></div>
+      <div class="card feat"><span class="stat-icon">{{ icon('bot', 22) }}</span><div><h3>Il comprend le client</h3><p class="muted">Peur, manque d'argent, comparaison, hésitation, distance : il détecte le blocage et répond en conséquence.</p></div></div>
+      <div class="card feat"><span class="stat-icon orange">{{ icon('banknote', 22) }}</span><div><h3>Il justifie le prix</h3><p class="muted">Avant tout bonus, il explique ce que le client gagne : durée, économies, garantie, qualité.</p></div></div>
+      <div class="card feat"><span class="stat-icon">{{ icon('gift', 22) }}</span><div><h3>Bonus et accessoires</h3><p class="muted">Quand le client insiste, il propose le bon bonus au bon prix, jamais plus de deux par vente.</p></div></div>
+      <div class="card feat"><span class="stat-icon">{{ icon('layers', 22) }}</span><div><h3>Packs quantité</h3><p class="muted">Offres pour 2, 3, 5 articles ou plus, avec un total toujours calculé correctement.</p></div></div>
+      <div class="card feat"><span class="stat-icon dark">{{ icon('hand', 22) }}</span><div><h3>Tu gardes la main</h3><p class="muted">Suis chaque conversation, vois le total de la commande et reprends en manuel en un clic.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="securite">
+  <div class="home-wrap">
+    <div class="secure">
+      <span class="secure-icon">{{ icon('lock', 28) }}</span>
+      <div>
+        <h2>Ta plateforme reste protégée</h2>
+        <ul>
+          <li>{{ icon('check', 16) }} Tes produits, tes clients et tes conversations ne s'ouvrent qu'après connexion.</li>
+          <li>{{ icon('check', 16) }} Connexion par email et mot de passe, gérée par Supabase Auth.</li>
+          <li>{{ icon('check', 16) }} Protection contre les essais répétés de mot de passe.</li>
+          <li>{{ icon('check', 16) }} Les inscriptions peuvent être fermées pour que toi seul y accèdes.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="home-cta">
+  <div class="home-wrap">
+    <h2>Commence à closer sans passer tes journées sur WhatsApp</h2>
+    <div class="hero-cta" style="justify-content:center">
+      {% if allow_signup %}
+      <a class="btn btn-cta btn-lg" href="{{ url_for('auth.register') }}">Créer mon compte {{ icon('arrow-right', 18) }}</a>
+      {% endif %}
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('auth.login') }}">Se connecter</a>
+    </div>
+  </div>
+</section>
+
+<footer class="home-foot"><div class="home-wrap"><span>CLOSER AI</span><span class="muted">Plateforme de closing automatique sur WhatsApp</span></div></footer>
+</body>
+</html>

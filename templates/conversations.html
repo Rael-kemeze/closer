@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Conversations{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Conversations</h1><p>Toutes les discussions entre ton agent et les prospects.</p></div></div>
+<div class="pills">
+  <a class="pill {{ 'active' if not current and not personal }}" href="{{ url_for('conversations.index') }}">Toutes</a>
+  {% for s in statuses %}<a class="pill {{ 'active' if current == s and not personal }}" href="{{ url_for('conversations.index', status=s) }}">{{ s }}</a>{% endfor %}
+  <a class="pill {{ 'active' if personal }}" href="{{ url_for('conversations.index', view='personnel') }}">Personnels (sans réponse)</a>
+</div>
+{% if personal %}<p class="muted">Ces messages ont été jugés personnels (ou ignorés) : l'agent n'y a pas répondu. Si l'IA s'est trompée, ouvre la conversation et classe-la en business.</p>{% endif %}
+<div class="card">
+  {% if conversations %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Prospect</th><th>Téléphone</th><th>Produit</th><th>Quantité</th><th>Total</th><th>Statut</th></tr></thead>
+    <tbody>
+    {% for c in conversations %}
+      <tr class="link" onclick="location.href='{{ url_for('conversations.detail', conv_id=c.id) }}'">
+        <td>{{ c.prospect_name }}{% if c.manual %} <span class="badge">Manuel</span>{% endif %}{% if c.source == 'facebook_ad' %} <span class="badge ad">Pub Facebook</span>{% elif c.source == 'instagram_ad' %} <span class="badge ad">Pub Instagram</span>{% endif %}</td>
+        <td>{{ c.prospect_phone }}</td><td>{{ c.product_name }}</td><td>{{ c.quantity }}</td><td>{{ c.total_amount|fcfa }}</td>
+        <td>{% include "_status_badge.html" %}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+  <div class="empty">{{ icon('messages-square', 36) }}<div>Aucune conversation dans cette liste.</div></div>
+  {% endif %}
+</div>
+{% endblock %}

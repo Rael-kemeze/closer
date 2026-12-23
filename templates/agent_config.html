@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Mon agent{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Mon agent</h1><p>Règle son nom, son ton et ses limites. Il reste libre dans sa façon de parler.</p></div></div>
+<form method="post" class="card">
+  <div class="card-title">{{ icon('bot') }}<h2>Configuration</h2></div>
+  <div class="row row-3">
+    <div class="field"><label for="agent_name">Nom de l'agent</label><input type="text" id="agent_name" name="agent_name" value="{{ cfg.agent_name }}" required></div>
+    <div class="field"><label for="tone">Ton</label><select id="tone" name="tone">{% for t in tones %}<option {{ 'selected' if t == cfg.tone }}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="max_bonuses">Bonus maximum par vente</label><input type="number" id="max_bonuses" name="max_bonuses" min="1" max="5" value="{{ cfg.max_bonuses or 2 }}"></div>
+  </div>
+  <div class="row">
+    <div class="field"><label for="do_list">Ce qu'il doit faire (une ligne par règle)</label><textarea id="do_list" name="do_list" style="min-height:160px">{{ cfg.do_list }}</textarea></div>
+    <div class="field"><label for="dont_list">Ce qu'il ne doit JAMAIS faire (une ligne par règle)</label><textarea id="dont_list" name="dont_list" style="min-height:160px">{{ cfg.dont_list }}</textarea></div>
+  </div>
+  <div class="card-title" style="margin-top:8px">{{ icon('megaphone') }}<h2>Publicités et tri des messages</h2></div>
+  <div class="field">
+    <label for="reply_mode">À qui l'agent répond-il ?</label>
+    <select id="reply_mode" name="reply_mode">
+      <option value="all_business" {{ 'selected' if cfg.reply_mode != 'ads_only' }}>Aux clients des pubs Facebook / Instagram et à tout message business (recommandé)</option>
+      <option value="ads_only" {{ 'selected' if cfg.reply_mode == 'ads_only' }}>Seulement aux clients qui viennent d'une publicité</option>
+    </select>
+    <div class="hint">Dans tous les cas, l'agent repère les clients qui viennent d'une campagne Facebook ou Instagram et les traite en priorité. Les messages personnels (famille, amis) restent sans réponse.</div>
+  </div>
+  <div class="field">
+    <label for="business_description">Ton business en une phrase</label>
+    <textarea id="business_description" name="business_description" style="min-height:70px" placeholder="Ex : Je vends des ordinateurs portables, des téléphones et leurs accessoires à Douala, avec livraison.">{{ cfg.business_description or '' }}</textarea>
+    <div class="hint">Ça aide l'agent à distinguer un message de client d'un message personnel.</div>
+  </div>
+  <div class="row">
+    <div class="field">
+      <label for="ad_phrases">Phrases de tes pubs (une par ligne)</label>
+      <textarea id="ad_phrases" name="ad_phrases" style="min-height:110px" placeholder="Bonjour, je suis intéressé par ton ordinateur HP&#10;Je veux plus d'infos sur l'offre de décembre">{{ cfg.ad_phrases or '' }}</textarea>
+      <div class="hint">Le message pré-rempli que tes pubs envoient. Si un client écrit cette phrase, l'agent sait qu'il vient de ta pub.</div>
+    </div>
+    <div class="field">
+      <label for="ignored_numbers">Numéros à ne jamais traiter (un par ligne)</label>
+      <textarea id="ignored_numbers" name="ignored_numbers" style="min-height:110px" placeholder="237670000000">{{ cfg.ignored_numbers or '' }}</textarea>
+      <div class="hint">Famille, amis, collègues : l'agent ne leur répond jamais.</div>
+    </div>
+  </div>
+  <div class="field">
+    <label for="language">Langue de l'agent</label>
+    <select id="language" name="language">{% for l in languages %}<option {{ 'selected' if l == (cfg.language or 'Français') }}>{{ l }}</option>{% endfor %}</select>
+    <div class="hint">Français ou English : l'agent écrit toujours dans cette langue. Automatique : il répond dans la langue du client (français ou anglais).</div>
+  </div>
+  <div class="lock-note">{{ icon('shield-check', 18) }}<span>Le serveur vérifie lui-même le prix fixe, les prix minimum des bonus, le maximum de bonus et le stock. L'agent ne peut pas casser ces règles.</span></div>
+  <button class="btn btn-cta" type="submit">{{ icon('save', 18) }} Enregistrer</button>
+</form>
+{% endblock %}

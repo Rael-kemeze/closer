@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CLOSER AI{% endblock %} - CLOSER AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+</head>
+<body>
+<div class="topbar">
+  <button type="button" id="menu-btn" aria-label="Ouvrir le menu">{{ icon('menu', 24) }}</button>
+  <strong>CLOSER AI</strong>
+</div>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="brand-logo">{{ logo(36) }}</span><span class="brand-text">CLOSER <em>AI</em></span></div>
+    {% set ep = request.endpoint or '' %}
+    <nav class="nav">
+      <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if ep.startswith('dashboard') }}">{{ icon('layout-dashboard') }} Tableau de bord</a>
+      <a href="{{ url_for('products.index') }}" class="{{ 'active' if ep.startswith('products') }}">{{ icon('package') }} Produits</a>
+      <a href="{{ url_for('agent.config') }}" class="{{ 'active' if ep == 'agent.config' }}">{{ icon('bot') }} Mon agent</a>
+      <a href="{{ url_for('conversations.index') }}" class="{{ 'active' if ep.startswith('conversations') }}">{{ icon('messages-square') }} Conversations</a>
+      <a href="{{ url_for('agent.test') }}" class="{{ 'active' if ep == 'agent.test' }}">{{ icon('flask-conical') }} Tester l'agent</a>
+      <a href="{{ url_for('agent.connect') }}" class="{{ 'active' if ep == 'agent.connect' }}">{{ icon('qr-code') }} Connecter WhatsApp</a>
+      {% if is_owner %}<a href="{{ url_for('admin.signups') }}" class="{{ 'active' if ep.startswith('admin') }}">{{ icon('users') }} Inscriptions</a>{% endif %}
+    </nav>
+    <div class="sidebar-foot">
+      {% if session.user %}<div class="who-am-i" title="{{ session.user.email }}">{{ icon('user', 16) }} <span>{{ session.user.email }}</span></div>{% endif %}
+      <a href="{{ url_for('auth.logout') }}">{{ icon('log-out') }} Déconnexion</a>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ icon('check' if category == 'success' else 'alert-triangle', 18) }} {{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% if schema_outdated %}
+      <div class="flash error">{{ icon('alert-triangle', 18) }} <span>Mise à jour de la base de données à faire : ouvre Supabase &gt; SQL Editor, colle le contenu du fichier <strong>migration_v3.sql</strong> (dans le dossier du projet) puis clique sur Run. Sans ça, la photo des clients, le tri personnel et la détection des pubs ne sont pas enregistrés.</span></div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
