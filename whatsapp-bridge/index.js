@@ -242,7 +242,10 @@ app.get("/health", (req, res) => res.json({ ok: true, sessions: sessions.size })
 app.use((req, res, next) => { // jeton obligatoire pour tout le reste
   const given = String(req.headers["x-bridge-token"] || "");
   const a = Buffer.from(given), b = Buffer.from(TOKEN);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ ok: false, error: "jeton invalide" });
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    console.error(`Jeton refuse : recu ${a.length} caracteres, attendu ${b.length} (${req.method} ${req.path})`);
+    return res.status(401).json({ ok: false, error: "jeton invalide" });
+  }
   next();
 });
 const wrap = (fn) => async (req, res) => {

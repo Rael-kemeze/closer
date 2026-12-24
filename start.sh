@@ -7,6 +7,9 @@ for V in BRIDGE_TOKEN SUPABASE_URL SUPABASE_SERVICE_KEY SUPABASE_ANON_KEY LLM_AP
   if [ -n "${!V:-}" ]; then export "$V=$(printf '%s' "${!V}" | tr -d '[:space:]')"; fi
 done
 
+# Jeton interne Flask <-> pont : genere a chaque demarrage (les deux processus sont dans ce meme conteneur)
+export BRIDGE_TOKEN="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+
 DATA="${DATA_DIR:-/var/data}"
 mkdir -p "$DATA/auth_info" "$DATA/products" "$DATA/uploads/chat"
 
