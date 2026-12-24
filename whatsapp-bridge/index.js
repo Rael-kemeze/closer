@@ -44,7 +44,7 @@ const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || (process.env.RENDER ? "0.0.0.0" : "127.0.0.1");
 const FLASK_WEBHOOK = process.env.FLASK_WEBHOOK_URL || process.env.FLASK_WEBHOOK || "http://127.0.0.1:5000/webhook/whatsapp";
 const AUTH_ROOT = path.resolve(here, process.env.AUTH_DIR || "./auth_info");
-const TOKEN = process.env.BRIDGE_TOKEN || "";
+const TOKEN = (process.env.BRIDGE_TOKEN || "").trim();
 // AUTH_STORE=supabase : la session WhatsApp est gardée dans Supabase (table wa_auth) et survit aux redémarrages de l'hébergeur.
 const SB = (process.env.AUTH_STORE || "file").toLowerCase() === "supabase" ? supabaseConfig() : null;
 if ((process.env.AUTH_STORE || "").toLowerCase() === "supabase" && !SB) {

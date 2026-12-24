@@ -2,6 +2,11 @@
 # Démarrage sur Render : dossiers de données, pont WhatsApp (arrière-plan), puis Flask.
 set -e
 cd "$(dirname "$(readlink -f "$0")")"
+# Railway/Render gardent parfois un espace ou un retour a la ligne colle a la valeur d'une variable : on nettoie
+for V in BRIDGE_TOKEN SUPABASE_URL SUPABASE_SERVICE_KEY SUPABASE_ANON_KEY LLM_API_KEY LLM_API_URL LLM_MODEL SECRET_KEY OWNER_EMAIL STORAGE_BACKEND AUTH_STORE WHATSAPP_PROVIDER ALLOW_SIGNUP COOKIE_SECURE; do
+  if [ -n "${!V:-}" ]; then export "$V=$(printf '%s' "${!V}" | tr -d '[:space:]')"; fi
+done
+
 DATA="${DATA_DIR:-/var/data}"
 mkdir -p "$DATA/auth_info" "$DATA/products" "$DATA/uploads/chat"
 
